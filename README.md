@@ -8,7 +8,7 @@ This addresses the lack of a pinned tabs export feature in Arc Browser.
 
 ## Requirements
 
-- Python 3.x
+- Python 3.9 or higher
 - Arc Browser installed
 
 ## Installation
