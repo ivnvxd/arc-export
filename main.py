@@ -337,7 +337,6 @@ def write_json(bookmarks: dict, output: Path = None) -> None:
 
     logging.debug(f"JSON written to {output_file}.")
 
-
 def write_csv(bookmarks: dict, output: Path = None) -> None:
     """
     Writes bookmarks to a CSV file.
