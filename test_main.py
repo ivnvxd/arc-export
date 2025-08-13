@@ -14,6 +14,9 @@ from main import (
     is_space_pinned,
     get_container_id,
     process_arc_data,
+    write_html,
+    write_json,
+    write_csv,
     ArcFileNotFoundError,
     ArcFormatError
 )
@@ -144,6 +147,23 @@ class TestArcExport(unittest.TestCase):
         # Verify HTML contains folder and bookmark
         self.assertIn("<H3>Test Folder</H3>", html)
         self.assertIn("<A HREF=\"https://example.com\">Test Bookmark</A>", html)
+        
+    @patch('builtins.open', new_callable=mock_open)
+    @patch('pathlib.Path.open')
+    def test_write_functions_return_path(self, mock_open, _):
+        """Test that write functions return the correct path"""
+        # Test write_html
+        output_path = write_html("test content", Path("test.html"))
+        self.assertEqual(output_path, Path("test.html"))
+        
+        # Test write_json
+        bookmarks = {"bookmarks": []}
+        output_path = write_json(bookmarks, Path("test.json"))
+        self.assertEqual(output_path, Path("test.json"))
+        
+        # Test write_csv
+        output_path = write_csv(bookmarks, Path("test.csv"))
+        self.assertEqual(output_path, Path("test.csv"))
 
 
 if __name__ == '__main__':

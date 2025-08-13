@@ -120,16 +120,24 @@ def main() -> int:
         data: dict = read_json()
         bookmarks = process_arc_data(data)
         
+        # Determine output file extension based on format
+        output_path = args.output
+        if output_path is not None and not output_path.suffix:
+            # If output path provided but no extension, add appropriate extension
+            output_path = output_path.with_suffix(f".{args.format}")
+        
         # Output in selected format
         if args.format == "html":
             html: str = generate_html(bookmarks)
-            write_html(html, args.output)
+            output_path = write_html(html, output_path)
         elif args.format == "json":
-            write_json(bookmarks, args.output)
+            output_path = write_json(bookmarks, output_path)
         elif args.format == "csv":
-            write_csv(bookmarks, args.output)
+            output_path = write_csv(bookmarks, output_path)
             
-        logging.info(f"Done! Bookmarks exported in {args.format.upper()} format.")
+        # Display where the file was saved
+        print(f"\n{Colors.BOLD}{Colors.GREEN}Success!{Colors.RESET} Bookmarks exported to: {Colors.CYAN}{output_path}{Colors.RESET}")
+        logging.info(f"Bookmarks exported in {args.format.upper()} format.")
     except ArcExportError as e:
         logging.critical(f"Error: {str(e)}")
         return 1
@@ -531,13 +539,16 @@ def convert_bookmarks_to_html(bookmarks: dict) -> str:
     return html_str
 
 
-def write_html(html_content: str, output: Path | None = None) -> None:
+def write_html(html_content: str, output: Path | None = None) -> Path:
     """
     Writes HTML content to a file.
     
     Args:
         html_content: The HTML content to write
         output: Optional path to the output file. If None, a default name is generated.
+        
+    Returns:
+        Path: The path where the HTML file was written
     """
     logging.info("Writing HTML...")
 
@@ -551,15 +562,20 @@ def write_html(html_content: str, output: Path | None = None) -> None:
         f.write(html_content)
 
     logging.debug(f"HTML written to {output_file}.")
+    
+    return output_file
 
 
-def write_json(bookmarks: dict, output: Path | None = None) -> None:
+def write_json(bookmarks: dict, output: Path | None = None) -> Path:
     """
     Writes bookmarks to a JSON file.
     
     Args:
         bookmarks: Dictionary containing bookmarks data
         output: Path to the output file, or None to use default naming
+        
+    Returns:
+        Path: The path where the JSON file was written
     """
     logging.info("Writing JSON...")
 
@@ -573,15 +589,20 @@ def write_json(bookmarks: dict, output: Path | None = None) -> None:
         json.dump(bookmarks, f, indent=2, ensure_ascii=False)
 
     logging.debug(f"JSON written to {output_file}.")
+    
+    return output_file
 
 
-def write_csv(bookmarks: dict, output: Path | None = None) -> None:
+def write_csv(bookmarks: dict, output: Path | None = None) -> Path:
     """
     Writes bookmarks to a CSV file.
     
     Args:
         bookmarks: Dictionary containing bookmarks data
         output: Path to the output file, or None to use default naming
+        
+    Returns:
+        Path: The path where the CSV file was written
     """
     logging.info("Writing CSV...")
     
@@ -608,6 +629,8 @@ def write_csv(bookmarks: dict, output: Path | None = None) -> None:
         traverse_bookmarks(bookmarks["bookmarks"])
     
     logging.debug(f"CSV written to {output_file}.")
+    
+    return output_file
 
 
 if __name__ == "__main__":
