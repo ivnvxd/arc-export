@@ -604,7 +604,6 @@ def write_csv(bookmarks: dict, output: Path | None = None) -> Path:
     """
     logging.info("Writing CSV...")
     
-    import csv
     
     if output is not None:
         output_file: Path = output
