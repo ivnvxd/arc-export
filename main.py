@@ -349,6 +349,7 @@ def write_csv(bookmarks: dict, output: Path = None) -> None:
     
     import csv
     
+    
     if output is not None:
         output_file: Path = output
     else:
