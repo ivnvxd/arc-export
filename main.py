@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import argparse
+import csv
 import datetime
 import json
 import logging
@@ -316,60 +317,7 @@ def generate_html(bookmarks: dict) -> str:
     return html_str
 
 
-def write_json(bookmarks: dict, output: Path = None) -> None:
-    """
-    Writes bookmarks to a JSON file.
-    
-    Args:
-        bookmarks: Dictionary containing bookmarks data
-        output: Path to the output file, or None to use default naming
-    """
-    logging.info("Writing JSON...")
 
-    if output is not None:
-        output_file: Path = output
-    else:
-        current_date: str = datetime.now().strftime("%Y_%m_%d")
-        output_file: Path = Path("arc_bookmarks_" + current_date).with_suffix(".json")
-
-    with output_file.open("w", encoding="utf-8") as f:
-        json.dump(bookmarks, f, indent=2, ensure_ascii=False)
-
-    logging.debug(f"JSON written to {output_file}.")
-
-def write_csv(bookmarks: dict, output: Path = None) -> None:
-    """
-    Writes bookmarks to a CSV file.
-    
-    Args:
-        bookmarks: Dictionary containing bookmarks data
-        output: Path to the output file, or None to use default naming
-    """
-    logging.info("Writing CSV...")
-    
-    import csv
-    
-    
-    if output is not None:
-        output_file: Path = output
-    else:
-        current_date: str = datetime.now().strftime("%Y_%m_%d")
-        output_file: Path = Path("arc_bookmarks_" + current_date).with_suffix(".csv")
-    
-    with output_file.open("w", newline="", encoding="utf-8") as f:
-        writer = csv.writer(f)
-        writer.writerow(["Title", "URL", "Folder"])
-        
-        def traverse_bookmarks(items, folder_path=""):
-            for item in items:
-                if item["type"] == "folder":
-                    new_path = f"{folder_path}/{item['title']}" if folder_path else item["title"]
-                    traverse_bookmarks(item["children"], new_path)
-                elif item["type"] == "bookmark":
-                    writer.writerow([item["title"], item["url"], folder_path])
-        
-        traverse_bookmarks(bookmarks["bookmarks"])
-    
 
 
 def get_spaces(spaces: list) -> dict:
@@ -413,7 +361,6 @@ def is_space_pinned(space: dict) -> bool:
     Returns:
         bool: True if the space is pinned, False otherwise
     """
-    # First, check if pinStatus is directly available
     if "pinStatus" in space and space["pinStatus"] == "pinned":
         return True
         
