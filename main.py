@@ -369,7 +369,6 @@ def write_csv(bookmarks: dict, output: Path = None) -> None:
         
         traverse_bookmarks(bookmarks["bookmarks"])
     
-    logging.debug(f"CSV written to {output_file}.")
 
 
 def get_spaces(spaces: list) -> dict:
