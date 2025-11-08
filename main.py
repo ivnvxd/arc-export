@@ -127,7 +127,7 @@ def get_version() -> tuple[str, datetime]:
 def read_json() -> dict:
     logging.info("Reading JSON...")
 
-    filename: Path = Path("StorableSidebar.json")
+    filename: Path = Path("StorableSidebar.json") # Are we sure this is the most recent version of the file?
     if os.name == "nt":
         arc_root_parent_path: Path = Path(
             os.path.expanduser(r"~\AppData\Local\Packages")
@@ -171,6 +171,39 @@ def read_json() -> dict:
     return data
 
 
+
+def get_favorites(items: list):
+    parent_id:str=None
+    items = [item for item in items if isinstance(item, dict)]
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue 
+        container_type = (
+            item.get("value",{})
+            .get("data", {})
+            .get("itemContainer", {})
+            .get("containerType",{})
+        )
+        # Terrible identifer but the only one I could deduce.
+        if (
+            "topApps" in container_type
+            and "_0" in container_type.get("topApps", {})
+            and "default" in container_type["topApps"]["_0"]
+            and item.get("parentID") is None
+        ):
+            parent_id = item.get("value").get("id")
+            logging.debug(f"Found parent id: {parent_id}")
+            break
+    if not parent_id:
+        return None
+
+    item_dict = {item.get("value", {}).get("id"): item.get("value", {}) for item in items if isinstance(item, dict) and "value" in item}
+
+    favorites_folder = build_folder_entry(title="Favorites", children=recurse_into_children(parent_id=parent_id, items=item_dict))
+
+    return favorites_folder
+
 def convert_json_to_html(json_data: dict) -> str:
     containers: list = json_data["sidebar"]["containers"]
     try:
@@ -181,7 +214,11 @@ def convert_json_to_html(json_data: dict) -> str:
     spaces: dict = get_spaces(json_data["sidebar"]["containers"][target]["spaces"])
     items: list = json_data["sidebar"]["containers"][target]["items"]
 
+    favorites: dict = get_favorites(json_data["sidebarSyncState"]["items"])
     bookmarks: dict = convert_to_bookmarks(spaces, items)
+    
+    if favorites:
+        bookmarks["bookmarks"].insert(0, favorites)    # we will append the new bookmarks right here.
     html_content: str = convert_bookmarks_to_html(bookmarks)
 
     return html_content
@@ -218,47 +255,47 @@ def get_spaces(spaces: list) -> dict:
 
     return spaces_names
 
+def build_folder_entry(title:str="", children:list=None):
+    return {
+        "title": title or "Untitled", 
+        "type": "folder", 
+        "children": children or []
+    }
+
+def build_bookmark_entry(title:str="", url:str="")->dict:
+    if not url: 
+        raise ValueError("Bookmark URL can not be emptry ")
+    return {
+        "title": title or "Untitled", 
+        "type": "bookmark", 
+        "url": url
+    }
+
+# can we optimize the recursion at all ?
+def recurse_into_children(parent_id:str, items:dict) -> list:
+    children: list = []
+    for item_id, item in items.items():
+        if item.get("parentID") == parent_id:
+            if "data" in item and "tab" in item["data"]:
+                title =  item.get("title", None) or item["data"]["tab"].get("savedTitle", "")
+                url = item["data"]["tab"].get("savedURL", "")
+                bookmark = build_bookmark_entry(title, url)
+                children.append(bookmark)
+        
+            elif "title" in item:    
+                child_folder = build_folder_entry(title=item["title"], children=recurse_into_children(item_id, items))
+                children.append(child_folder)
+    return children
 
 def convert_to_bookmarks(spaces: dict, items: list) -> dict:
     logging.info("Converting to bookmarks...")
 
     bookmarks: dict = {"bookmarks": []}
-    bookmarks_count: int = 0
     item_dict: dict = {item["id"]: item for item in items if isinstance(item, dict)}
 
-    def recurse_into_children(parent_id: str) -> list:
-        nonlocal bookmarks_count
-        children: list = []
-        for item_id, item in item_dict.items():
-            if item.get("parentID") == parent_id:
-                if "data" in item and "tab" in item["data"]:
-                    children.append(
-                        {
-                            "title": item.get("title", None)
-                            or item["data"]["tab"].get("savedTitle", ""),
-                            "type": "bookmark",
-                            "url": item["data"]["tab"].get("savedURL", ""),
-                        }
-                    )
-                    bookmarks_count += 1
-                elif "title" in item:
-                    child_folder: dict = {
-                        "title": item["title"],
-                        "type": "folder",
-                        "children": recurse_into_children(item_id),
-                    }
-                    children.append(child_folder)
-        return children
-
     for space_id, space_name in spaces["pinned"].items():
-        space_folder: dict = {
-            "title": space_name,
-            "type": "folder",
-            "children": recurse_into_children(space_id),
-        }
+        space_folder = build_folder_entry(title=space_name, children=recurse_into_children(space_id, item_dict))
         bookmarks["bookmarks"].append(space_folder)
-
-    logging.debug(f"Found {bookmarks_count} bookmarks.")
 
     return bookmarks
 
