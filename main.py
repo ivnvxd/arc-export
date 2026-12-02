@@ -203,14 +203,18 @@ def get_spaces(spaces: list) -> dict:
 
         # TODO: Find a better way to determine if a space is pinned or not
         if isinstance(space, dict):
-            containers: list = space["newContainerIDs"]
+            # Newer files mark containers with objects in newContainerIDs ({"pinned": {}}, id); older ones
+            # only have containerIDs, which marks them with strings ("pinned", id). Read whichever is there.
+            containers: list = space.get("newContainerIDs") or space.get("containerIDs") or []
 
-            for i in range(len(containers)):
-                if isinstance(containers[i], dict):
-                    if "pinned" in containers[i]:
-                        spaces_names["pinned"][str(containers[i + 1])]: str = title
-                    elif "unpinned" in containers[i]:
-                        spaces_names["unpinned"][str(containers[i + 1])]: str = title
+            for i in range(len(containers) - 1):
+                marker = containers[i]
+                if isinstance(marker, dict):
+                    kind = "pinned" if "pinned" in marker else "unpinned" if "unpinned" in marker else None
+                else:
+                    kind = marker if marker in ("pinned", "unpinned") else None
+                if kind:
+                    spaces_names[kind][str(containers[i + 1])]: str = title
 
             spaces_count += 1
 
